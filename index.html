@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Leaflet Geolokace a Vzdálenost</title>
+    <title>Geolokace</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    
     <style>
-        /* Mapový kontejner musí mít definovanou výšku */
+
         #map {
             height: 400px;
             width: 100%;
@@ -23,6 +24,7 @@
             text-align: center;
         }
     </style>
+
 </head>
 <body>
 
@@ -34,22 +36,16 @@
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
     <script>
-        // Cílové souřadnice: VŠE Praha (Vysoká škola ekonomická)
         const vseCoords = {
             lat: 50.0827,
             lng: 14.4449
         };
         const vseName = "Vysoká škola ekonomická v Praze";
 
-        // Konverze stupňů na radiány
         function deg2rad(deg) {
             return deg * (Math.PI / 180);
         }
 
-        /**
-         * Výpočet vzdálenosti mezi dvěma body na povrchu Země (Haversine vzorec).
-         * @returns Vzdálenost v kilometrech.
-         */
         function calculateDistance(lat1, lon1, lat2, lon2) {
             const R = 6371; // Poloměr Země v km
             const dLat = deg2rad(lat2 - lat1);
@@ -66,7 +62,6 @@
             return distance;
         }
 
-        // Funkce volaná při úspěšném zjištění polohy
         function success(pos) {
             const userCoords = {
                 lat: pos.coords.latitude,
@@ -74,64 +69,51 @@
             };
 
             const distanceInfoElement = document.getElementById('distance-info');
-
-            // 1. Vytvoření mapy Leaflet
-            // Nastavíme zobrazení na pozici uživatele se zoomem 13
             const map = L.map('map').setView([userCoords.lat, userCoords.lng], 13);
 
-            // 2. Přidání dlaždic OpenStreetMap
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '© <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             }).addTo(map);
 
-            // 3. Markery (popisky na mapě zůstávají)
-            // Marker pro uživatele
             L.marker([userCoords.lat, userCoords.lng]).addTo(map)
                 .bindPopup('Vaše aktuální poloha').openPopup();
 
-            // Marker pro VŠE
             L.marker([vseCoords.lat, vseCoords.lng]).addTo(map)
                 .bindPopup(vseName);
 
-            // 4. Vykreslení přímé čáry (Polyline) mezi body
             const latlngs = [
                 [userCoords.lat, userCoords.lng],
                 [vseCoords.lat, vseCoords.lng]
             ];
+
             const polyline = L.polyline(latlngs, {
                 color: 'red',
                 weight: 3,
                 opacity: 0.7
             }).addTo(map);
             
-            // Nastavení pohledu mapy tak, aby zahrnoval oba body
             map.fitBounds(polyline.getBounds());
 
-            // 5. Výpočet a ZOBRAZENÍ POUZE VZDÁLENOSTI
             const distance = calculateDistance(
                 userCoords.lat, userCoords.lng,
                 vseCoords.lat, vseCoords.lng
             );
 
-            // Zde je provedena úprava - zobrazení pouze výsledné vzdálenosti
             distanceInfoElement.innerHTML = `
                 <h2>Vzdálenost vaší polohy od školy: ${distance.toFixed(2)} km</h2>
                 <p style="font-size: 0.9em; margin-top: 5px;">(Vzdálenost je vzdušnou čarou, nikoli po silnici.)</p>
             `;
         }
 
-        // Funkce volaná při chybě zjišťování polohy
         function error(err) {
             const distanceInfoElement = document.getElementById('distance-info');
             distanceInfoElement.innerHTML = `
                 <p style="color: red;">Chyba při zjišťování polohy. Zkontrolujte, zda máte povolenu geolokaci v prohlížeči.</p>
             `;
-            // V případě chyby skryjeme prázdný kontejner pro mapu
             document.getElementById('map').style.display = 'none';
         }
 
-        // Spuštění zjišťování polohy
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(success, error, {
                 enableHighAccuracy: true,
